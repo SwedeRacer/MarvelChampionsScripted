@@ -2,6 +2,8 @@ local data = {}
 local uiExtensionFunctionName = "extendUI"
 local valueUpdatedFunctionName = "valueUpdated"
 local afterLoadFunctionName = "afterLoad"
+local multiDigitFontScale = 0.9
+local buttonWidthScale = 1.1
 
 function onload(saved_data)
     loadSavedData(saved_data)
@@ -38,6 +40,7 @@ function setUpUI()
 	local prefix = TEXT_PREFIX or ""
 	local textColor = TEXT_COLOR or "rgb(1,1,1)"
 	local buttonOffset = BUTTON_OFFSET or "0 0"
+    local initialValue = getDataValue("value", 0)
 
 	local ui = 
     {
@@ -53,7 +56,7 @@ function setUpUI()
             children = {
                 {
                     tag = "Button",
-                    value = prefix .. getDataValue("value", 0),
+                    value = prefix .. initialValue,
                     attributes = {
                         id = "valueButton",
                         rectAlignment = "MiddleCenter",
@@ -62,8 +65,8 @@ function setUpUI()
                         color = "rgba(0,0,0,0)",
                         textColor = textColor,
                         height = BUTTON_HEIGHT,
-                        width = BUTTON_WIDTH,
-                        fontSize = BUTTON_FONT_SIZE,
+                        width = tostring(math.floor((tonumber(BUTTON_WIDTH) or 0) * buttonWidthScale)),
+                        fontSize = getFontSizeForValue(initialValue),
                         fontStyle = "Bold"
                     }
                 }
@@ -76,6 +79,14 @@ function setUpUI()
     end
 
     self.UI.setXmlTable(ui) 
+end
+
+function getFontSizeForValue(value)
+    if math.abs(tonumber(value) or 0) < 10 then
+        return BUTTON_FONT_SIZE
+    end
+
+    return tostring(math.floor((tonumber(BUTTON_FONT_SIZE) or 0) * multiDigitFontScale))
 end
 
 function valueButtonClicked(player, clickValue, id)
@@ -97,6 +108,7 @@ function updateValue(value)
 	setDataValue("value", value)
  
     self.UI.setAttribute("valueButton", "text", prefix .. value)
+    self.UI.setAttribute("valueButton", "fontSize", getFontSizeForValue(value))
     self.UI.setAttribute("valueButton", "textColor", textColor)
 
 	if (self.getVar(valueUpdatedFunctionName) ~= nil) then

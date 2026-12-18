@@ -244,7 +244,7 @@ function getScenarioSelectionPanel(guid)
                 rectAlignment = "UpperRight",
                 verticalScrollbarVisibility = "AutoHideAndExpandView",
                 horizontalScrollbarVisibility = "AutoHideAndExpandViewport",
-                scrollSensitivity = "75",
+                scrollSensitivity = "20",
                 raycastTarget = "true",
                 color = "rgba(0,0,0,1)"
             },

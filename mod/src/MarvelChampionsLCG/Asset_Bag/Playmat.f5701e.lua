@@ -287,6 +287,22 @@ function setUpUI(showRemoveButton)
                 rectAlignment = "LowerCenter",
                 offsetXY = "0 10"
             }
+        }, {
+            tag = "Button",
+            value = "REFRESH\nDECK",
+            attributes = {
+                id = "refreshDeckButton",
+                onClick = "refreshDeck",
+                textColor = "rgb(1,1,1)",
+                color = "rgb(0,0,0)",
+                scale = "0.25 0.25",
+                height = "65",
+                width = "100",
+                fontSize = "15",
+                rectAlignment = "LowerLeft",
+                offsetXY = "54.5 31",
+                active = "false"
+            }
         } -- {
         --     tag = "Button",
         --     value = "RESET",
@@ -534,6 +550,14 @@ function resetPlaymat()
     end, 180)
 end
 
+function refreshDeck()
+    Global.call("refreshPlayerDeck", {
+        deckPosition = getPlayerDeckPosition(),
+        discardPosition = getPlayerDiscardPosition(),
+        playerColor = getValue("playerColor")
+    })
+end
+
 function discardCardsByGroup(params)
     local group = params.group
     local hero = params.hero
@@ -625,6 +649,19 @@ function spawnNemesis()
     })
 end
 
+function hideRefreshDeckButton()
+    self.UI.setAttribute("refreshDeckButton", "active", false)
+
+    setValue("showRefreshDeckButton", false)
+end
+
+function showRefreshDeckButton()
+    self.UI.setAttribute("refreshDeckButton", "active", true)
+    self.UI.setAttribute("refreshDeckButton", "textColor", "rgb(1,1,1)")
+
+    setValue("showRefreshDeckButton", true)
+end
+
 function hideRemoveButton()
     self.UI.setAttribute("removeButton", "active", false)
     self.UI.setAttribute("resetButton", "active", false)
@@ -682,36 +719,46 @@ function drawCards(params)
 
     local isDeck = objectToDrawFrom.tag == "Deck"
     local availableCards = isDeck and objectToDrawFrom.getQuantity() or 1
-    local numberForSecondDraw = numberToDraw > availableCards and numberToDraw - availableCards or 0
     local isPlayerDeck = isPlayerDeck(objectToDrawFrom)
-    local handPosition = Player[positionColor].getHandTransform().position
 
-    objectToDrawFrom.deal(numberToDraw, getValue("playerColor"))
+    if (isPlayerDeck and numberToDraw >= availableCards) then
+        objectToDrawFrom.deal(availableCards, positionColor)
+
+        Wait.frames(function()
+            Global.call("refreshPlayerDeck", {
+                deckPosition = getPlayerDeckPosition(),
+                discardPosition = getPlayerDiscardPosition(),
+                playerColor = positionColor,
+                callbackFunction = "drawCardsAfterRefresh",
+                callbackTarget = self,
+                callbackParams = {
+                    numberToDraw = numberToDraw - availableCards
+                }
+            })
+        end, 1)
+        return
+    end
+
+    objectToDrawFrom.deal(numberToDraw, positionColor)
 
     -- disableZones()
+end
 
-    Wait.frames(function()
-        if (isPlayerDeck and numberToDraw >= availableCards) then
-            local deckPosition = getPlayerDeckPosition()
-            local discardPosition = getPlayerDiscardPosition()
+function drawCardsAfterRefresh(params)
+    if (params.numberToDraw <= 0) then
+        return
+    end
 
-            Global.call("refreshPlayerDeck", {
-                deckPosition = deckPosition,
-                discardPosition = discardPosition,
-                playerColor = positionColor
-            })
+    local playerDeck = Global.call("getDeckOrCardAtPosition", {
+        position = getPlayerDeckPosition()
+    })
 
-            Wait.frames(function()
-                local playerDeck = Global.call("getDeckOrCardAtPosition", {
-                    position = deckPosition
-                })
-                drawCards({
-                    objectToDrawFrom = playerDeck,
-                    numberToDraw = numberForSecondDraw
-                })
-            end, 30)
-        end
-    end, 1)
+    if (playerDeck) then
+        drawCards({
+            objectToDrawFrom = playerDeck,
+            numberToDraw = params.numberToDraw
+        })
+    end
 end
 
 -- function disableZones(params)
