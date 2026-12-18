@@ -50,7 +50,7 @@ function setUpUI()
                 scale = "0.25 0.25",
                 height = "1200",
                 width = "2950",
-                fontSize = "1000",
+                fontSize = "700",
                 fontStyle = "Bold"
             }
         }, {
@@ -64,7 +64,7 @@ function setUpUI()
                 scale = "0.25 0.25",
                 height = "1200",
                 width = "850",
-                fontSize = "1000",
+                fontSize = "700",
                 fontStyle = "Bold"
             }
         }}

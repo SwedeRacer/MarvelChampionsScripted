@@ -57742,7 +57742,9 @@ PACK_61 = [[
     "isUnique": true,
     "traits": "Location.",
     "deckLimit": 1,
-    "resourceMental": 1
+S    "resourceMental": 1,
+    "counter": "general",
+    "counterName": "Evidence"
   },
   {
     "name": "Luke Cage",

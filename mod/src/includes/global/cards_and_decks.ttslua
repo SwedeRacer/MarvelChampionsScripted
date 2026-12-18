@@ -1483,27 +1483,31 @@ function discardFromPlayerDeck(params)
             end
 
             if (shouldRefresh and completedDiscards == discardsToProcess) then
-                waitForDiscardedCard(lastDiscardedCard, 150)
-                refreshPlayerDeck({
-                    deckPosition = deckPosition,
-                    discardPosition = discardPosition,
+                local playmat = heroManager.call("getPlaymat", {
                     playerColor = playerColor
                 })
+                playmat.call("showRefreshDeckButton")
+                -- waitForDiscardedCard(lastDiscardedCard, 150)
+                -- refreshPlayerDeck({
+                --     deckPosition = deckPosition,
+                --     discardPosition = discardPosition,
+                --     playerColor = playerColor
+                -- })
 
-                local count = 0
+                -- local count = 0
 
-                while (count < 180) do
-                    local deck = getDeckOrCardAtPosition({
-                        position = deckPosition
-                    })
+                -- while (count < 180) do
+                --     local deck = getDeckOrCardAtPosition({
+                --         position = deckPosition
+                --     })
 
-                    if ((not Global.getVar(shuffleFlag)) and deck and deck.resting) then
-                        break
-                    end
+                --     if ((not Global.getVar(shuffleFlag)) and deck and deck.resting) then
+                --         break
+                --     end
 
-                    count = count + 1
-                    coroutine.yield(0)
-                end
+                --     count = count + 1
+                --     coroutine.yield(0)
+                -- end
             end
         end
 
@@ -1530,7 +1534,10 @@ function refreshPlayerDeck(params)
     refreshDeck({
         deckPosition = deckPosition,
         discardPosition = discardPosition,
-        deckType = playerColor
+        deckType = playerColor,
+        callbackFunction = params.callbackFunction,
+        callbackTarget = params.callbackTarget,
+        callbackParams = params.callbackParams
     })
     displayMessage({
         message = heroName .. " cycled their deck. Time for an encounter card!",
@@ -1540,6 +1547,11 @@ function refreshPlayerDeck(params)
     dealEncounterCardToPlayer({
         playerColor = playerColor
     })
+
+    local playmat = heroManager.call("getPlaymat", {
+        playerColor = playerColor
+    })
+    playmat.call("hideRefreshDeckButton")
 end
 
 function discardFromAllPlayerDecks(params)
@@ -1558,12 +1570,18 @@ end
 function refreshDeck(params)
     local deckPosition = params.deckPosition
     local discardPosition = params.discardPosition
+    local callbackFunction = params.callbackFunction
+    local callbackTarget = params.callbackTarget
+    local callbackParams = params.callbackParams or {}
 
     local deck = getDeckOrCardAtPosition({
         position = discardPosition
     })
 
     if (not deck) then
+        if (callbackFunction and callbackTarget) then
+            callbackTarget.call(callbackFunction, callbackParams)
+        end
         return
     end
 
@@ -1578,6 +1596,10 @@ function refreshDeck(params)
 
         Wait.frames(function()
             Global.setVar(shuffleFlag, false)
+
+            if (callbackFunction and callbackTarget) then
+                callbackTarget.call(callbackFunction, callbackParams)
+            end
         end, 90)
     end, function()
         return deck.resting
